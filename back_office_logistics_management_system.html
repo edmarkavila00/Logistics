@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Back-Office Logistics Management System | Enterprise Demo</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Custom scrollbar for enterprise polish */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="h-screen overflow-hidden flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 lg:px-6 z-30 shrink-0 shadow-sm">
+    <div class="flex items-center gap-3">
+      <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+        <i class="fa-solid fa-bars text-lg"></i>
+      </button>
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center text-white shadow-sm">
+          <i class="fa-solid fa-boxes-stacked text-base"></i>
+        </div>
+        <div class="hidden sm:block">
+          <h1 class="text-sm font-bold text-slate-900 leading-tight">LogiCore BOLMS</h1>
+          <p class="text-[11px] text-slate-500 font-medium">Back-Office Logistics Platform</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Central Role Switcher (Demo Controller) -->
+    <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl border border-slate-200">
+      <span class="hidden xl:inline-block text-[11px] font-semibold text-slate-500 px-2 uppercase tracking-wider">Portal:</span>
+      <select id="roleSwitcherSelect" class="sm:hidden bg-white text-xs font-semibold text-slate-800 rounded-lg px-2 py-1.5 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        <option value="requester">Requester Portal</option>
+        <option value="logistics">Logistics Ops</option>
+        <option value="approver">Approval Portal</option>
+        <option value="driver">Driver Dispatch</option>
+        <option value="admin">Admin Portal</option>
+      </select>
+      <div id="rolePills" class="hidden sm:flex items-center gap-1">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- Right Controls: Notifications & Profile -->
+    <div class="flex items-center gap-3">
+      <div class="relative">
+        <button id="notifBtn" class="relative p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition">
+          <i class="fa-regular fa-bell text-lg"></i>
+          <span id="notifBadge" class="absolute top-1 right-1 w-4 h-4 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center hidden">0</span>
+        </button>
+        <!-- Notifications Dropdown -->
+        <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-xl shadow-xl border border-slate-200 z-50 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+            <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">System Notifications</h3>
+            <button id="markAllReadBtn" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800">Mark all read</button>
+          </div>
+          <div id="notifList" class="max-h-80 overflow-y-auto divide-y divide-slate-100">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <div class="h-8 w-px bg-slate-200 hidden sm:block"></div>
+
+      <div class="flex items-center gap-2.5">
+        <div id="currentUserAvatar" class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center border border-indigo-200">JD</div>
+        <div class="hidden md:block text-left">
+          <p id="currentUserName" class="text-xs font-bold text-slate-900 leading-tight">Juan Dela Cruz</p>
+          <p id="currentUserRole" class="text-[11px] text-slate-500 leading-tight">Department Requester</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Wrapper -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- Dark Slate Sidebar -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 w-64 bg-slate-900 text-slate-300 flex flex-col z-40 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
+      <div class="p-4 border-b border-slate-800">
+        <div class="text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1">Active Interface</div>
+        <div id="sidebarPortalTitle" class="text-sm font-bold text-white flex items-center gap-2">
+          <i class="fa-solid fa-user-tag text-indigo-400"></i> Requester Portal
+        </div>
+      </div>
+      <nav id="sidebarNav" class="flex-1 overflow-y-auto p-3 space-y-1">
+        <!-- Navigation items injected dynamically per role -->
+      </nav>
+      <div class="p-4 border-t border-slate-800 text-[11px] text-slate-400">
+        <div class="flex items-center justify-between mb-1">
+          <span>System Status</span>
+          <span class="flex items-center gap-1 text-emerald-400 font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Live Demo
+          </span>
+        </div>
+        <p class="text-slate-500">Shared client-side state active across all 5 portals.</p>
+      </div>
+    </aside>
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebarOverlay" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
+
+    <!-- Main Dynamic Content Area -->
+    <main id="mainContent" class="flex-1 overflow-y-auto p-4 lg:p-6 bg-slate-50">
+      <!-- Views rendered dynamically here -->
+    </main>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Reusable Modal Overlay -->
+  <div id="modalOverlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div id="modalBox" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden fade-in">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <h3 id="modalTitle" class="text-base font-bold text-slate-900">Modal Title</h3>
+        <button id="modalCloseBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="p-6 overflow-y-auto flex-1">
+        <!-- Dynamic modal body -->
+      </div>
+      <div id="modalFooter" class="px-6 py-3.5 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-2">
+        <!-- Dynamic modal footer -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CENTRALIZED CLIENT-SIDE STATE (SHARED ACROSS ALL 5 ROLE-BASED PORTALS)
+    // =========================================================================
+    const PORTALS = {
+      requester: {
+        id: 'requester',
+        label: 'Requester',
+        fullName: 'Requester Portal',
+        user: 'Juan Dela Cruz',
+        roleTitle: 'Department Requester',
+        dept: 'Engineering',
+        avatar: 'JD',
+        icon: 'fa-file-signature',
+        tabs: [
+          { id: 'dashboard', label: 'Dashboard', icon: 'fa-gauge-high' },
+          { id: 'submit', label: 'Submit Request', icon: 'fa-plus-circle' },
+          { id: 'my-requests', label: 'My Requests', icon: 'fa-list-check' },
+        ]
+      },
+      logistics: {
+        id: 'logistics',
+        label: 'Logistics Ops',
+        fullName: 'Logistics Operations Portal',
+        user: 'Maria Santos',
+        roleTitle: 'Logistics Coordinator',
+        dept: 'Logistics',
+        avatar: 'MS',
+        icon: 'fa-truck-ramp-box',
+        tabs: [
+          { id: 'dashboard', label: 'Operations Hub', icon: 'fa-chart-pie' },
+          { id: 'intake', label: 'Request Intake', icon: 'fa-inbox' },
+          { id: 'scheduling', label: 'Scheduling & Dispatch', icon: 'fa-calendar-check' },
+          { id: 'resources', label: 'Resource Registry', icon: 'fa-warehouse' },
+          { id: 'returns', label: 'Returns & Maintenance', icon: 'fa-rotate-left' },
+          { id: 'reports', label: 'Reports & Analytics', icon: 'fa-chart-column' },
+        ]
+      },
+      approver: {
+        id: 'approver',
+        label: 'Approver',
+        fullName: 'Approval Portal',
+        user: 'Engr. Roberto Cruz',
+        roleTitle: 'Approving Officer',
+        dept: 'Management',
+        avatar: 'RC',
+        icon: 'fa-user-check',
+        tabs: [
+          { id: 'pending', label: 'Pending Approvals', icon: 'fa-clipboard-check' },
+          { id: 'history', label: 'Approval History', icon: 'fa-clock-rotate-left' },
+        ]
+      },
+      driver: {
+        id: 'driver',
+        label: 'Driver',
+        fullName: 'Dispatch Portal (Mobile)',
+        user: 'Carlos Mendoza',
+        roleTitle: 'Driver / Assigned Personnel',
+        dept: 'Logistics Fleet',
+        avatar: 'CM',
+        icon: 'fa-truck-fast',
+        tabs: [
+          { id: 'dispatches', label: 'Assigned Dispatches', icon: 'fa-route' },
+          { id: 'completed', label: 'Completed Trips', icon: 'fa-circle-check' },
+        ]
+      },
+      admin: {
+        id: 'admin',
+        label: 'Admin',
+        fullName: 'IT / Admin Portal',
+        user: 'Alex Rivera',
+        roleTitle: 'System Administrator',
+        dept: 'IT Department',
+        avatar: 'AR',
+        icon: 'fa-shield-halved',
+        tabs: [
+          { id: 'users', label: 'User Management', icon: 'fa-users-gear' },
+          { id: 'matrix', label: 'Permission Matrix', icon: 'fa-table-cells' },
+          { id: 'departments', label: 'Depts & Project Sites', icon: 'fa-building' },
+          { id: 'audit', label: 'Audit Trail & Logs', icon: 'fa-clipboard-list' },
+        ]
+      }
+    };
+
+    const STATUS_STYLES = {
+      'Pending Review': 'bg-amber-100 text-amber-800 border-amber-200',
+      'For Approval': 'bg-blue-100 text-blue-800 border-blue-200',
+      'Approved': 'bg-indigo-100 text-indigo-800 border-indigo-200',
+      'Scheduled': 'bg-purple-100 text-purple-800 border-purple-200',
+      'Dispatched': 'bg-cyan-100 text-cyan-800 border-cyan-200',
+      'In Transit': 'bg-sky-100 text-sky-800 border-sky-200',
+      'Arrived': 'bg-teal-100 text-teal-800 border-teal-200',
+      'Delivered': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      'Rejected': 'bg-rose-100 text-rose-800 border-rose-200',
+      'Returned': 'bg-slate-200 text-slate-800 border-slate-300',
+      'Return Requested': 'bg-orange-100 text-orange-800 border-orange-200',
+    };
+
+    let state = {
+      currentRole: 'requester',
+      currentTab: 'dashboard',
+      nextReqNum: 5,
+      requests: [
+        {
+          id: 'LR-0001',
+          department: 'Engineering',
+          requester: 'Juan Dela Cruz',
+          type: 'Material Delivery',
+          item: 'Construction Materials (Cement & Rebar)',
+          quantity: 50,
+          unit: 'Pieces',
+          location: 'Project Site A - Makati North',
+          requiredDate: '2026-01-15',
+          priority: 'Normal',
+          purpose: 'Project Site Requirements for Foundation Phase',
+          status: 'Scheduled',
+          submittedAt: '2026-01-10 08:30 AM',
+          approverRemarks: 'Approved. Proceed with standard morning dispatch.',
+          assignedVehicle: 'Isuzu Elf Truck (NGA-4421)',
+          assignedDriver: 'Carlos Mendoza',
+          scheduleDate: '2026-01-15 07:00 AM',
+          proofNote: '',
+          incidentNote: ''
+        },
+        {
+          id: 'LR-0002',
+          department: 'Operations',
+          requester: 'Liza Ramos',
+          type: 'Equipment Delivery',
+          item: 'Portable Generator Set 10kVA',
+          quantity: 2,
+          unit: 'Units',
+          location: 'Project Site B - BGC Extension',
+          requiredDate: '2026-01-16',
+          priority: 'Urgent',
+          purpose: 'Backup power supply for night shift concreting',
+          status: 'For Approval',
+          submittedAt: '2026-01-11 10:15 AM',
+          approverRemarks: '',
+          assignedVehicle: '',
+          assignedDriver: '',
+          scheduleDate: '',
+          proofNote: '',
+          incidentNote: ''
+        },
+        {
+          id: 'LR-0003',
+          department: 'Engineering',
+          requester: 'Juan Dela Cruz',
+          type: 'Material Delivery',
+          item: 'PVC Electrical Conduits (20mm)',
+          quantity: 120,
+          unit: 'Lengths',
+          location: 'Project Site A - Makati North',
+          requiredDate: '2026-01-14',
+          priority: 'Normal',
+          purpose: 'Roughing-in works at Building 2',
+          status: 'Arrived',
+          submittedAt: '2026-01-08 02:20 PM',
+          approverRemarks: 'Approved for immediate allocation.',
+          assignedVehicle: 'Mitsubishi L300 Van (NDB-8910)',
+          assignedDriver: 'Carlos Mendoza',
+          scheduleDate: '2026-01-14 09:00 AM',
+          proofNote: 'Unloaded at Site A Warehouse Gate 2.',
+          incidentNote: ''
+        },
+        {
+          id: 'LR-0004',
+          department: 'Maintenance',
+          requester: 'Benito Uy',
+          type: 'Retrieval',
+          item: 'Scaffolding Frames (Heavy Duty)',
+          quantity: 30,
+          unit: 'Sets',
+          location: 'Central Warehouse - Muntinlupa',
+          requiredDate: '2026-01-18',
+          priority: 'Normal',
+          purpose: 'Return after facade maintenance completion',
+          status: 'Pending Review',
+          submittedAt: '2026-01-12 09:05 AM',
+          approverRemarks: '',
+          assignedVehicle: '',
+          assignedDriver: '',
+          scheduleDate: '',
+          proofNote: '',
+          incidentNote: ''
+        }
+      ],
+      resources: [
+        { id: 'RES-01', name: 'Isuzu Elf Truck (NGA-4421)', category: 'Vehicle', status: 'Allocated', detail: '4-Wheeler Drop-side, 3-Ton Capacity' },
+        { id: 'RES-02', name: 'Mitsubishi L300 Van (NDB-8910)', category: 'Vehicle', status: 'Available', detail: 'Utility Closed Van' },
+        { id: 'RES-03', name: 'Hino 6-Wheeler Cargo (NFE-2019)', category: 'Vehicle', status: 'In Maintenance', detail: 'Scheduled Brake Service' },
+        { id: 'RES-04', name: 'Portable Generator Set 10kVA', category: 'Equipment', status: 'Available', detail: '2 Units ready in Bay B' },
+        { id: 'RES-05', name: 'Concrete Mixer (Heavy Duty)', category: 'Equipment', status: 'Available', detail: 'Inspected Jan 10, 2026' },
+        { id: 'RES-06', name: 'Carlos Mendoza', category: 'Driver', status: 'Allocated', detail: 'Lic: N02-14-008821 (Active)' },
+        { id: 'RES-07', name: 'Ramon Villareal', category: 'Driver', status: 'Available', detail: 'Lic: N02-18-004412 (Active)' },
+      ],
+      departments: [
+        { id: 'DEP-1', name: 'Engineering', head: 'Engr. Roberto Cruz', members: 18 },
+        { id: 'DEP-2', name: 'Logistics', head: 'Maria Santos', members: 12 },
+        { id: 'DEP-3', name: 'Operations', head: 'Liza Ramos', members: 24 },
+        { id: 'DEP-4', name: 'Maintenance', head: 'Benito Uy', members: 9 },
+        { id: 'DEP-5', name: 'IT Department', head: 'Alex Rivera', members: 6 },
+      ],
+      projectSites: [
+        { id: 'SITE-A', name: 'Project Site A - Makati North', address: 'Chino Roces Ave, Makati City', status: 'Active' },
+        { id: 'SITE-B', name: 'Project Site B - BGC Extension', address: '32nd St, Taguig City', status: 'Active' },
+        { id: 'SITE-C', name: 'Central Warehouse - Muntinlupa', address: 'Alabang-Zapote Rd, Muntinlupa', status: 'Active' },
+      ],
+      users: [
+        { id: 'U-01', name: 'Juan Dela Cruz', email: 'j.delacruz@logicore.local', role: 'Department Requester', dept: 'Engineering', active: true },
+        { id: 'U-02', name: 'Maria Santos', email: 'm.santos@logicore.local', role: 'Logistics Personnel', dept: 'Logistics', active: true },
+        { id: 'U-03', name: 'Engr. Roberto Cruz', email: 'r.cruz@logicore.local', role: 'Approving Officer', dept: 'Management', active: true },
+        { id: 'U-04', name: 'Carlos Mendoza', email: 'c.mendoza@logicore.local', role: 'Driver / Personnel', dept: 'Logistics Fleet', active: true },
+        { id: 'U-05', name: 'Alex Rivera', email: 'a.rivera@logicore.local', role: 'Administrator', dept: 'IT Department', active: true },
+      ],
+      notifications: [
+        { id: 1, title: 'New Request Pending Review', msg: 'LR-0004 submitted by Benito Uy (Maintenance).', time: '10m ago', read: false },
+        { id: 2, title: 'Awaiting Approval', msg: 'LR-0002 (Generator Sets) forwarded for Officer approval.', time: '1h ago', read: false },
+        { id: 3, title: 'Delivery Arrived at Site', msg: 'LR-0003 has arrived at Project Site A. Ready for confirmation.', time: '2h ago', read: false },
+      ],
+      auditLogs: [
+        { id: 1, timestamp: '2026-01-12 09:05 AM', user: 'Benito Uy', role: 'Requester', action: 'Submitted Request LR-0004 (Retrieval - Scaffolding Frames).' },
+        { id: 2, timestamp: '2026-01-11 11:00 AM', user: 'Maria Santos', role: 'Logistics', action: 'Forwarded LR-0002 to Approving Officer after checking stock.' },
+        { id: 3, timestamp: '2026-01-10 04:15 PM', user: 'Engr. Roberto Cruz', role: 'Approver', action: 'Approved LR-0001 for Project Site A.' },
+        { id: 4, timestamp: '2026-01-10 05:00 PM', user: 'Maria Santos', role: 'Logistics', action: 'Scheduled LR-0001 with Isuzu Elf Truck & Driver Carlos Mendoza.' },
+      ]
+    };
+
+    const PERMISSION_MATRIX = [
+      { module: '1. Internal Request Intake', admin: 'Admin', logistics: 'Primary', requester: 'Submit / View', approver: 'View', driver: 'No Access' },
+      { module: '2. Resource Availability', admin: 'Admin', logistics: 'Primary', requester: 'Limited View', approver: 'View', driver: 'No Access' },
+      { module: '3. Scheduling & Coordination', admin: 'Admin', logistics: 'Primary', requester: 'View', approver: 'View', driver: 'View Assigned' },
+      { module: '4. Approval Workflow', admin: 'Admin', logistics: 'View', requester: 'View Status', approver: 'Primary', driver: 'No Access' },
+      { module: '5. Document Preparation', admin: 'Admin', logistics: 'Primary', requester: 'View Own', approver: 'View', driver: 'View Assigned' },
+      { module: '6. Dispatch Coordination', admin: 'Admin', logistics: 'Primary', requester: 'View Status', approver: 'View', driver: 'Update Assigned' },
+      { module: '7. Monitoring & Communication', admin: 'Admin', logistics: 'Primary', requester: 'View Own', approver: 'View', driver: 'Update Assigned' },
+      { module: '8. Delivery Confirmation', admin: 'Admin', logistics: 'Primary', requester: 'Confirm Own*', approver: 'View', driver: 'Submit Proof' },
+      { module: '9. Return, Retrieval & Maintenance', admin: 'Admin', logistics: 'Primary', requester: 'Request Return', approver: 'View', driver: 'Update Assigned' },
+      { module: '10. Reporting & Analytics', admin: 'Admin', logistics: 'Primary', requester: 'No Access', approver: 'View Summary', driver: 'No Access' },
+    ];
+
+    // =========================================================================
+    // UTILITY FUNCTIONS
+    // =========================================================================
+    function nowTimeStr() {
+      const d = new Date();
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' Today';
+    }
+
+    function addNotification(title, msg) {
+      state.notifications.unshift({ id: Date.now(), title, msg, time: 'Just now', read: false });
+      renderNotifications();
+    }
+
+    function logAudit(action) {
+      const p = PORTALS[state.currentRole];
+      state.auditLogs.unshift({
+        id: Date.now(),
+        timestamp: nowTimeStr(),
+        user: p.user,
+        role: p.label,
+        action
+      });
+    }
+
+    function showToast(message, type = 'success') {
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        info: 'bg-indigo-600 text-white',
+        warning: 'bg-amber-600 text-white',
+        error: 'bg-rose-600 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 pointer-events-auto fade-in`;
+      el.innerHTML = `<i class="fa-solid fa-circle-info"></i> <span>${message}</span>`;
+      document.getElementById('toastContainer').appendChild(el);
+      setTimeout(() => { el.remove(); }, 3200);
+    }
+
+    function badge(status) {
+      const cls = STATUS_STYLES[status] || 'bg-slate-100 text-slate-700 border-slate-200';
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${cls}">${status}</span>`;
+    }
+
+    function openModal(title, bodyHtml, footerHtml = '') {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = bodyHtml;
+      document.getElementById('modalFooter').innerHTML = footerHtml || `<button onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold">Close</button>`;
+      const ov = document.getElementById('modalOverlay');
+      ov.classList.remove('hidden');
+      ov.classList.add('flex');
+    }
+
+    function closeModal() {
+      const ov = document.getElementById('modalOverlay');
+      ov.classList.add('hidden');
+      ov.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // NAVIGATION & CHROME RENDERING
+    // =========================================================================
+    function switchRole(roleId, tabId = null) {
+      state.currentRole = roleId;
+      state.currentTab = tabId || PORTALS[roleId].tabs[0].id;
+      document.getElementById('roleSwitcherSelect').value = roleId;
+      renderChrome();
+      renderMain();
+      // Close mobile sidebar if open
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebarOverlay').classList.add('hidden');
+    }
+
+    function switchTab(tabId) {
+      state.currentTab = tabId;
+      renderSidebar();
+      renderMain();
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebarOverlay').classList.add('hidden');
+    }
+
+    function renderChrome() {
+      const p = PORTALS[state.currentRole];
+      // Role Pills
+      const pills = document.getElementById('rolePills');
+      pills.innerHTML = Object.values(PORTALS).map(item => `
+        <button onclick="switchRole('${item.id}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${state.currentRole === item.id ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-200/70'}">
+          <i class="fa-solid ${item.icon} text-[11px]"></i> ${item.label}
+        </button>
+      `).join('');
+
+      // User profile
+      document.getElementById('currentUserAvatar').textContent = p.avatar;
+      document.getElementById('currentUserName').textContent = p.user;
+      document.getElementById('currentUserRole').textContent = p.roleTitle;
+
+      renderSidebar();
+      renderNotifications();
+    }
+
+    function renderSidebar() {
+      const p = PORTALS[state.currentRole];
+      document.getElementById('sidebarPortalTitle').innerHTML = `<i class="fa-solid ${p.icon} text-indigo-400"></i> ${p.fullName}`;
+      document.getElementById('sidebarNav').innerHTML = p.tabs.map(t => `
+        <button onclick="switchTab('${t.id}')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition ${state.currentTab === t.id ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}">
+          <i class="fa-solid ${t.icon} w-4 text-center"></i>
+          <span>${t.label}</span>
+        </button>
+      `).join('');
+    }
+
+    function renderNotifications() {
+      const unread = state.notifications.filter(n => !n.read).length;
+      const badgeEl = document.getElementById('notifBadge');
+      if (unread > 0) {
+        badgeEl.textContent = unread;
+        badgeEl.classList.remove('hidden');
+      } else {
+        badgeEl.classList.add('hidden');
+      }
+      document.getElementById('notifList').innerHTML = state.notifications.length
+        ? state.notifications.slice(0, 12).map(n => `
+          <div class="p-3.5 ${n.read ? 'bg-white' : 'bg-indigo-50/60'} hover:bg-slate-50 transition">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-xs font-bold text-slate-900">${n.title}</p>
+              <span class="text-[10px] text-slate-400 shrink-0">${n.time}</span>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-0.5">${n.msg}</p>
+          </div>
+        `).join('')
+        : `<p class="p-6 text-center text-xs text-slate-400">No notifications yet.</p>`;
+    }
+
+    // =========================================================================
+    // MAIN VIEW ROUTER
+    // =========================================================================
+    function renderMain() {
+      const main = document.getElementById('mainContent');
+      main.className = 'flex-1 overflow-y-auto p-4 lg:p-6 bg-slate-50 fade-in';
+      const r = state.currentRole;
+      const t = state.currentTab;
+
+      if (r === 'requester') {
+        if (t === 'dashboard') main.innerHTML = viewRequesterDashboard();
+        else if (t === 'submit') main.innerHTML = viewRequesterSubmitForm();
+        else if (t === 'my-requests') main.innerHTML = viewRequesterList();
+      } else if (r === 'logistics') {
+        if (t === 'dashboard') main.innerHTML = viewLogisticsDashboard();
+        else if (t === 'intake') main.innerHTML = viewLogisticsIntake();
+        else if (t === 'scheduling') main.innerHTML = viewLogisticsScheduling();
+        else if (t === 'resources') main.innerHTML = viewLogisticsResources();
+        else if (t === 'returns') main.innerHTML = viewLogisticsReturns();
+        else if (t === 'reports') main.innerHTML = viewLogisticsReports();
+      } else if (r === 'approver') {
+        if (t === 'pending') main.innerHTML = viewApproverPending();
+        else if (t === 'history') main.innerHTML = viewApproverHistory();
+      } else if (r === 'driver') {
+        if (t === 'dispatches') main.innerHTML = viewDriverDispatches(false);
+        else if (t === 'completed') main.innerHTML = viewDriverDispatches(true);
+      } else if (r === 'admin') {
+        if (t === 'users') main.innerHTML = viewAdminUsers();
+        else if (t === 'matrix') main.innerHTML = viewAdminMatrix();
+        else if (t === 'departments') main.innerHTML = viewAdminDepartments();
+        else if (t === 'audit') main.innerHTML = viewAdminAudit();
+      }
+    }
+
+    // =========================================================================
+    // 1. REQUESTER PORTAL
+    // =========================================================================
+    function viewRequesterDashboard() {
+      const myReqs = state.requests;
+      const active = myReqs.filter(r => !['Delivered', 'Rejected', 'Returned'].includes(r.status)).length;
+      const pending = myReqs.filter(r => ['Pending Review', 'For Approval'].includes(r.status)).length;
+      const inTransit = myReqs.filter(r => ['Scheduled', 'Dispatched', 'In Transit', 'Arrived'].includes(r.status)).length;
+      const delivered = myReqs.filter(r => r.status === 'Delivered').length;
+
+      return `
+        <div class="max-w-6xl mx-auto space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">Department Requester Dashboard</h2>
+              <p class="text-xs text-slate-500">Welcome back, Juan Dela Cruz • Engineering Department</p>
+            </div>
+            <button onclick="switchTab('submit')" class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-sm transition">
+              <i class="fa-solid fa-plus"></i> New Logistics Request
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            ${kpiCard('My Active Requests', active, 'fa-boxes-packing', 'text-indigo-600 bg-indigo-50')}
+            ${kpiCard('Pending Approval', pending, 'fa-hourglass-half', 'text-amber-600 bg-amber-50')}
+            ${kpiCard('Scheduled / In Transit', inTransit, 'fa-truck-fast', 'text-sky-600 bg-sky-50')}
+            ${kpiCard('Delivered', delivered, 'fa-circle-check', 'text-emerald-600 bg-emerald-50')}
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-800">Recent Requests & Live Tracking</h3>
+              <button onclick="switchTab('my-requests')" class="text-xs font-semibold text-indigo-600 hover:underline">View All</button>
+            </div>
+            <div class="overflow-x-auto">
+              ${buildRequestsTable(myReqs.slice(0, 5), 'requester')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewRequesterSubmitForm() {
+      const nextId = `LR-${String(state.nextReqNum).padStart(4, '0')}`;
+      return `
+        <div class="max-w-3xl mx-auto">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-bold">Online Logistics Request Form</h2>
+                <p class="text-xs text-slate-400">Direct submission to Logistics Operations & centralized database</p>
+              </div>
+              <span class="px-3 py-1 bg-indigo-500/30 border border-indigo-400/50 rounded-lg text-xs font-mono font-bold text-indigo-200">${nextId}</span>
+            </div>
+
+            <form onsubmit="handleRequestSubmit(event)" class="p-6 space-y-5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Request Number (Auto-Generated)</label>
+                  <input type="text" value="${nextId}" readonly class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-lg text-xs font-mono font-semibold text-slate-600">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Requesting Department</label>
+                  <select id="reqDept" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    ${state.departments.map(d => `<option ${d.name === 'Engineering' ? 'selected' : ''}>${d.name}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Requester Name</label>
+                  <input id="reqName" type="text" value="Juan Dela Cruz" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Request Type</label>
+                  <select id="reqType" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    <option>Material Delivery</option>
+                    <option>Equipment Delivery</option>
+                    <option>Vehicle Request</option>
+                    <option>Retrieval</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Requested Item / Description *</label>
+                <input id="reqItem" type="text" placeholder="e.g., Construction Materials, 10kVA Generator..." required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Quantity *</label>
+                  <input id="reqQty" type="number" min="1" value="10" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Unit</label>
+                  <input id="reqUnit" type="text" value="Pieces" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Priority</label>
+                  <select id="reqPriority" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    <option>Normal</option>
+                    <option>Urgent</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Delivery Location / Project Site</label>
+                  <select id="reqLocation" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    ${state.projectSites.map(s => `<option>${s.name}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Required Date *</label>
+                  <input id="reqDate" type="date" value="2026-01-20" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Purpose / Remarks *</label>
+                <textarea id="reqPurpose" rows="2" placeholder="State project requirement or site instructions..." required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+              </div>
+
+              <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+                <button type="button" onclick="switchTab('dashboard')" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-2">
+                  <i class="fa-solid fa-paper-plane"></i> Submit Request
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function handleRequestSubmit(e) {
+      e.preventDefault();
+      const id = `LR-${String(state.nextReqNum++).padStart(4, '0')}`;
+      const newReq = {
+        id,
+        department: document.getElementById('reqDept').value,
+        requester: document.getElementById('reqName').value,
+        type: document.getElementById('reqType').value,
+        item: document.getElementById('reqItem').value,
+        quantity: Number(document.getElementById('reqQty').value),
+        unit: document.getElementById('reqUnit').value,
+        location: document.getElementById('reqLocation').value,
+        requiredDate: document.getElementById('reqDate').value,
+        priority: document.getElementById('reqPriority').value,
+        purpose: document.getElementById('reqPurpose').value,
+        status: 'Pending Review',
+        submittedAt: nowTimeStr(),
+        approverRemarks: '',
+        assignedVehicle: '',
+        assignedDriver: '',
+        scheduleDate: '',
+        proofNote: '',
+        incidentNote: ''
+      };
+      state.requests.unshift(newReq);
+      addNotification('New Request Submitted', `${id} (${newReq.item}) submitted by ${newReq.requester}.`);
+      logAudit(`Submitted request ${id} for ${newReq.quantity} ${newReq.unit} of ${newReq.item}.`);
+      showToast(`Request ${id} submitted successfully! Status: Pending Review.`);
+      switchTab('my-requests');
+    }
+
+    function viewRequesterList() {
+      return `
+        <div class="max-w-6xl mx-auto space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">My Logistics Requests</h2>
+              <p class="text-xs text-slate-500">Track status, confirm receipt upon arrival, or request return/retrieval.</p>
+            </div>
+            <button onclick="switchTab('submit')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold">
+              + New Request
+            </button>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">${buildRequestsTable(state.requests, 'requester')}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 2. LOGISTICS OPERATIONS PORTAL
+    // =========================================================================
+    function viewLogisticsDashboard() {
+      const pending = state.requests.filter(r => r.status === 'Pending Review').length;
+      const approved = state.requests.filter(r => r.status === 'Approved').length;
+      const activeDisp = state.requests.filter(r => ['Scheduled', 'Dispatched', 'In Transit', 'Arrived'].includes(r.status)).length;
+      const availRes = state.resources.filter(r => r.status === 'Available').length;
+
+      return `
+        <div class="max-w-6xl mx-auto space-y-6">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Logistics Operations Hub</h2>
+            <p class="text-xs text-slate-500">Centralized management for intake, resources, scheduling, dispatch, and reporting.</p>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            ${kpiCard('Pending Intake Review', pending, 'fa-inbox', 'text-amber-600 bg-amber-50')}
+            ${kpiCard('Ready for Scheduling', approved, 'fa-calendar-plus', 'text-indigo-600 bg-indigo-50')}
+            ${kpiCard('Active Dispatches', activeDisp, 'fa-truck-moving', 'text-sky-600 bg-sky-50')}
+            ${kpiCard('Available Resources', availRes, 'fa-warehouse', 'text-emerald-600 bg-emerald-50')}
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+              <h3 class="text-sm font-bold text-slate-800 mb-4">Quick Operational Queue</h3>
+              <div class="space-y-3">
+                ${state.requests.filter(r => ['Pending Review', 'Approved', 'Return Requested'].includes(r.status)).slice(0, 4).map(r => `
+                  <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3 hover:bg-slate-50">
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <span class="text-xs font-mono font-bold text-indigo-600">${r.id}</span>
+                        ${badge(r.status)}
+                      </div>
+                      <p class="text-xs font-semibold text-slate-800 mt-1">${r.item} (${r.quantity} ${r.unit})</p>
+                      <p class="text-[11px] text-slate-500">${r.department} → ${r.location}</p>
+                    </div>
+                    <button onclick="${r.status === 'Pending Review' ? `switchTab('intake')` : `switchTab('scheduling')`}" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-semibold hover:bg-indigo-600 transition">Manage</button>
+                  </div>
+                `).join('') || '<p class="text-xs text-slate-400">All queues are clear!</p>'}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+              <h3 class="text-sm font-bold text-slate-800 mb-4">Requests by Department</h3>
+              ${buildDepartmentChart()}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewLogisticsIntake() {
+      return `
+        <div class="max-w-6xl mx-auto space-y-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Internal Request Intake</h2>
+            <p class="text-xs text-slate-500">Verify resource availability and forward "Pending Review" requests to the Approving Officer.</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">${buildRequestsTable(state.requests, 'logistics-intake')}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewLogisticsScheduling() {
+      return `
+        <div class="max-w-6xl mx-auto space-y-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Scheduling & Dispatch Coordination</h2>
+            <p class="text-xs text-slate-500">Assign vehicles, drivers, and schedules to Approved requests. Generate Delivery Receipts.</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">${buildRequestsTable(state.requests.filter(r => ['Approved', 'Scheduled', 'Dispatched', 'In Transit', 'Arrived', 'Delivered'].includes(r.status)), 'logistics-sched')}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewLogisticsResources() {
+      return `
+        <div class="max-w-6xl mx-auto space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">Centralized Resource Registry</h2>
+              <p class="text-xs text-slate-500">Manage vehicles, equipment, and driver availability.</p>
+            </div>
+            <button onclick="openAddResourceModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-semibold shadow-sm">+ Add Resource</button>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    <th class="px-5 py-3">ID</th>
+                    <th class="px-5 py-3">Resource Name</th>
+                    <th class="px-5 py-3">Category</th>
+                    <th class="px-5 py-3">Details</th>
+                    <th class="px-5 py-3">Availability</th>
+                    <th class="px-5 py-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-xs">
+                  ${state.resources.map(res => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="px-5 py-3 font-mono font-semibold text-slate-600">${res.id}</td>
+                      <td class="px-5 py-3 font-bold text-slate-900">${res.name}</td>
+                      <td class="px-5 py-3 text-slate-600">${res.category}</td>
+                      <td class="px-5 py-3 text-slate-500">${res.detail}</td>
+                      <td class="px-5 py-3">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${res.status === 'Available' ? 'bg-emerald-100 text-emerald-700' : res.status === 'Allocated' ? 'bg-indigo-100 text-indigo-700' : 'bg-amber-100 text-amber-700'}">${res.status}</span>
+                      </td>
+                      <td class="px-5 py-3 text-right">
+                        <button onclick="cycleResourceStatus('${res.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">Toggle Status</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewLogisticsReturns() {
+      const returns = state.requests.filter(r => ['Return Requested', 'Returned', 'Delivered'].includes(r.status));
+      return `
+        <div class="max-w-6xl mx-auto space-y-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Return, Retrieval & Maintenance</h2>
+            <p class="text-xs text-slate-500">Track equipment returns and mark retrieved items back into available stock.</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">${buildRequestsTable(returns, 'logistics-returns')}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewLogisticsReports() {
+      const counts = {};
+      state.requests.forEach(r => counts[r.status] = (counts[r.status] || 0) + 1);
+      const total = state.requests.length || 1;
+      return `
+        <div class="max-w-6xl mx-auto space-y-6">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Reporting & Analytics</h2>
+            <p class="text-xs text-slate-500">Live operational breakdown generated from centralized transaction records.</p>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+              <h3 class="text-sm font-bold text-slate-800 mb-4">Requests by Status</h3>
+              <div class="space-y-3">
+                ${Object.entries(counts).map(([st, cnt]) => {
+                  const pct = Math.round((cnt / total) * 100);
+                  return `
+                    <div>
+                      <div class="flex justify-between text-xs font-semibold mb-1">
+                        <span>${st}</span>
+                        <span>${cnt} (${pct}%)</span>
+                      </div>
+                      <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                        <div class="bg-indigo-600 h-full rounded-full" style="width:${pct}%"></div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+              <h3 class="text-sm font-bold text-slate-800 mb-4">Requests by Department</h3>
+              ${buildDepartmentChart()}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildDepartmentChart() {
+      const counts = {};
+      state.requests.forEach(r => counts[r.department] = (counts[r.department] || 0) + 1);
+      const max = Math.max(...Object.values(counts), 1);
+      return `<div class="space-y-3">
+        ${Object.entries(counts).map(([dept, cnt]) => `
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span class="text-slate-700">${dept}</span>
+              <span class="text-slate-900">${cnt} request(s)</span>
+            </div>
+            <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
+              <div class="bg-slate-800 h-full rounded-full" style="width:${Math.round((cnt / max) * 100)}%"></div>
+            </div>
+          </div>
+        `).join('')}
+      </div>`;
+    }
+
+    // =========================================================================
+    // 3. APPROVAL PORTAL
+    // =========================================================================
+    function viewApproverPending() {
+      const queue = state.requests.filter(r => r.status === 'For Approval');
+      return `
+        <div class="max-w-5xl mx-auto space-y-5">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Pending Approvals Queue</h2>
+            <p class="text-xs text-slate-500">Review details and authorize logistics requests for scheduling and dispatch.</p>
+          </div>
+          ${queue.length === 0 ? `
+            <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+              <i class="fa-solid fa-circle-check text-4xl text-emerald-400 mb-2"></i>
+              <p class="text-sm font-bold text-slate-800">All Caught Up!</p>
+              <p class="text-xs text-slate-500 mt-1">There are currently no requests awaiting your approval.</p>
+            </div>
+          ` : queue.map(r => `
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+              <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-mono font-bold text-indigo-600">${r.id}</span>
+                    ${badge(r.status)}
+                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${r.priority === 'Urgent' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}">${r.priority}</span>
+                  </div>
+                  <h3 class="text-base font-bold text-slate-900 mt-1">${r.item} — ${r.quantity} ${r.unit}</h3>
+                </div>
+                <span class="text-[11px] text-slate-500">Required: <strong>${r.requiredDate}</strong></span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div><span class="text-slate-400 block">Requester</span><strong>${r.requester} (${r.department})</strong></div>
+                <div><span class="text-slate-400 block">Request Type</span><strong>${r.type}</strong></div>
+                <div><span class="text-slate-400 block">Delivery Site</span><strong>${r.location}</strong></div>
+              </div>
+              <div class="bg-slate-50 p-3 rounded-xl text-xs text-slate-700">
+                <span class="font-semibold text-slate-500">Purpose:</span> ${r.purpose}
+              </div>
+              <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
+                <button onclick="openDecisionModal('${r.id}', 'Rejected')" class="px-4 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
+                  <i class="fa-solid fa-xmark mr-1"></i> Reject
+                </button>
+                <button onclick="openDecisionModal('${r.id}', 'Approved')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+                  <i class="fa-solid fa-check mr-1"></i> Approve Request
+                </button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function viewApproverHistory() {
+      const hist = state.requests.filter(r => !['Pending Review', 'For Approval'].includes(r.status));
+      return `
+        <div class="max-w-6xl mx-auto space-y-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Approval History</h2>
+            <p class="text-xs text-slate-500">Audit record of previously authorized or rejected requests.</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">${buildRequestsTable(hist, 'approver-history')}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 4. DRIVER / DISPATCH PORTAL (MOBILE-FRIENDLY)
+    // =========================================================================
+    function viewDriverDispatches(completedOnly = false) {
+      const list = state.requests.filter(r => completedOnly
+        ? ['Delivered', 'Returned'].includes(r.status)
+        : ['Scheduled', 'Dispatched', 'In Transit', 'Arrived'].includes(r.status)
+      );
+      return `
+        <div class="max-w-2xl mx-auto space-y-4">
+          <div class="bg-slate-900 text-white rounded-2xl p-4 flex items-center justify-between shadow-sm">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider text-indigo-300 font-bold">Mobile Field View</p>
+              <h2 class="text-lg font-bold">${completedOnly ? 'Completed Trips' : 'My Assigned Dispatches'}</h2>
+            </div>
+            <div class="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center"><i class="fa-solid fa-truck-fast"></i></div>
+          </div>
+
+          ${list.length === 0 ? `
+            <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+              No dispatches in this view.
+            </div>
+          ` : list.map(r => {
+            const nextStep = r.status === 'Scheduled' ? 'Dispatched'
+              : r.status === 'Dispatched' ? 'In Transit'
+              : r.status === 'In Transit' ? 'Arrived' : null;
+            return `
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-mono font-bold text-indigo-600">${r.id}</span>
+                  ${badge(r.status)}
+                </div>
+                <div>
+                  <h3 class="text-base font-bold text-slate-900">${r.item}</h3>
+                  <p class="text-xs text-slate-600">${r.quantity} ${r.unit} • ${r.type}</p>
+                </div>
+                <div class="bg-slate-50 rounded-xl p-3 space-y-1.5 text-xs">
+                  <div class="flex items-center gap-2"><i class="fa-solid fa-location-dot text-rose-500 w-4"></i> <span class="font-semibold text-slate-800">${r.location}</span></div>
+                  <div class="flex items-center gap-2"><i class="fa-solid fa-user text-slate-400 w-4"></i> <span>Contact: ${r.requester} (${r.department})</span></div>
+                  <div class="flex items-center gap-2"><i class="fa-solid fa-truck text-slate-400 w-4"></i> <span>${r.assignedVehicle || 'Unassigned'}</span></div>
+                </div>
+                ${r.incidentNote ? `<div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800"><strong>Incident Note:</strong> ${r.incidentNote}</div>` : ''}
+                ${r.proofNote ? `<div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800"><strong>Proof Submitted:</strong> ${r.proofNote}</div>` : ''}
+                ${!completedOnly ? `
+                  <div class="flex flex-wrap gap-2 pt-1">
+                    ${nextStep ? `
+                      <button onclick="updateStatus('${r.id}', '${nextStep}')" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 px-4 rounded-xl text-xs font-bold shadow-sm transition">
+                        Mark as ${nextStep} <i class="fa-solid fa-arrow-right ml-1"></i>
+                      </button>
+                    ` : `
+                      <button onclick="openProofModal('${r.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 px-4 rounded-xl text-xs font-bold shadow-sm transition">
+                        <i class="fa-solid fa-camera mr-1"></i> Upload Proof of Delivery
+                      </button>
+                    `}
+                    <button onclick="openIncidentModal('${r.id}')" class="px-3.5 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold">
+                      <i class="fa-solid fa-triangle-exclamation"></i>
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 5. ADMIN PORTAL
+    // =========================================================================
+    function viewAdminUsers() {
+      return `
+        <div class="max-w-6xl mx-auto space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">User Account Management</h2>
+              <p class="text-xs text-slate-500">Manage system accounts and role assignments across all departments.</p>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+                    <th class="px-5 py-3">User</th>
+                    <th class="px-5 py-3">Email</th>
+                    <th class="px-5 py-3">Role</th>
+                    <th class="px-5 py-3">Department</th>
+                    <th class="px-5 py-3">Status</th>
+                    <th class="px-5 py-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-xs">
+                  ${state.users.map(u => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="px-5 py-3 font-bold text-slate-900">${u.name}</td>
+                      <td class="px-5 py-3 text-slate-500">${u.email}</td>
+                      <td class="px-5 py-3"><span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold text-[11px]">${u.role}</span></td>
+                      <td class="px-5 py-3 text-slate-600">${u.dept}</td>
+                      <td class="px-5 py-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${u.active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${u.active ? 'Active' : 'Disabled'}</span></td>
+                      <td class="px-5 py-3 text-right">
+                        <button onclick="toggleUserActive('${u.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold">${u.active ? 'Disable' : 'Enable'}</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewAdminMatrix() {
+      const pill = (txt) => {
+        if (txt === 'Admin') return `<span class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">${txt}</span>`;
+        if (txt === 'Primary') return `<span class="px-2 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-bold">${txt}</span>`;
+        if (txt === 'No Access') return `<span class="text-slate-400 text-[10px]">No Access</span>`;
+        return `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold">${txt}</span>`;
+      };
+      return `
+        <div class="max-w-6xl mx-auto space-y-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Role & Module Permission Matrix</h2>
+            <p class="text-xs text-slate-500">Access control mapping across all 10 core system modules and 5 user roles.</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+                    <th class="px-4 py-3">System Module</th>
+                    <th class="px-4 py-3 text-center">Administrator</th>
+                    <th class="px-4 py-3 text-center">Logistics</th>
+                    <th class="px-4 py-3 text-center">Requester</th>
+                    <th class="px-4 py-3 text-center">Approver</th>
+                    <th class="px-4 py-3 text-center">Driver</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-xs">
+                  ${PERMISSION_MATRIX.map(m => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="px-4 py-3 font-semibold text-slate-800">${m.module}</td>
+                      <td class="px-4 py-3 text-center">${pill(m.admin)}</td>
+                      <td class="px-4 py-3 text-center">${pill(m.logistics)}</td>
+                      <td class="px-4 py-3 text-center">${pill(m.requester)}</td>
+                      <td class="px-4 py-3 text-center">${pill(m.approver)}</td>
+                      <td class="px-4 py-3 text-center">${pill(m.driver)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500">* Delivery confirmation should be performed by the authorized receiving employee (requester or designated recipient).</p>
+        </div>
+      `;
+    }
+
+    function viewAdminDepartments() {
+      return `
+        <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">Departments</h3>
+            </div>
+            <div class="divide-y divide-slate-100">
+              ${state.departments.map(d => `
+                <div class="px-5 py-3.5 flex items-center justify-between text-xs">
+                  <div><p class="font-bold text-slate-900">${d.name}</p><p class="text-slate-500">Head: ${d.head}</p></div>
+                  <span class="px-2.5 py-1 rounded-lg bg-slate-100 font-semibold text-slate-700">${d.members} Users</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">Project Sites & Locations</h3>
+            </div>
+            <div class="divide-y divide-slate-100">
+              ${state.projectSites.map(s => `
+                <div class="px-5 py-3.5 flex items-center justify-between text-xs">
+                  <div><p class="font-bold text-slate-900">${s.name}</p><p class="text-slate-500">${s.address}</p></div>
+                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[10px]">${s.status}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewAdminAudit() {
+      return `
+        <div class="max-w-6xl mx-auto space-y-4">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">System Audit Trail & Activity Log</h2>
+            <p class="text-xs text-slate-500">Every live action taken across all 5 portals is recorded here automatically.</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+                    <th class="px-5 py-3">Timestamp</th>
+                    <th class="px-5 py-3">User</th>
+                    <th class="px-5 py-3">Role</th>
+                    <th class="px-5 py-3">Activity Description</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-xs">
+                  ${state.auditLogs.map(log => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="px-5 py-3 font-mono text-[11px] text-slate-500 whitespace-nowrap">${log.timestamp}</td>
+                      <td class="px-5 py-3 font-bold text-slate-800 whitespace-nowrap">${log.user}</td>
+                      <td class="px-5 py-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">${log.role}</span></td>
+                      <td class="px-5 py-3 text-slate-700">${log.action}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // SHARED UI COMPONENTS & TABLE BUILDER
+    // =========================================================================
+    function kpiCard(title, value, icon, colorClass) {
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">${title}</p>
+            <p class="text-2xl font-extrabold text-slate-900 mt-1">${value}</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl ${colorClass} flex items-center justify-center text-lg">
+            <i class="fa-solid ${icon}"></i>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildRequestsTable(rows, mode) {
+      if (!rows.length) {
+        return `<div class="p-8 text-center text-xs text-slate-400">No requests found.</div>`;
+      }
+      return `
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              <th class="px-4 py-3">Req ID</th>
+              <th class="px-4 py-3">Item & Qty</th>
+              <th class="px-4 py-3">Department / Site</th>
+              <th class="px-4 py-3">Required</th>
+              <th class="px-4 py-3">Status</th>
+              <th class="px-4 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-xs">
+            ${rows.map(r => {
+              let actions = `<button onclick="openDetailsModal('${r.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px]">Details</button>`;
+              if (mode === 'requester') {
+                if (r.status === 'Arrived') actions += ` <button onclick="updateStatus('${r.id}','Delivered')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px]">Confirm Receipt</button>`;
+                if (r.status === 'Delivered') actions += ` <button onclick="updateStatus('${r.id}','Return Requested')" class="px-2.5 py-1 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-semibold text-[11px]">Request Return</button>`;
+              }
+              if (mode === 'logistics-intake' && r.status === 'Pending Review') {
+                actions += ` <button onclick="updateStatus('${r.id}','For Approval')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-[11px]">Send for Approval</button>`;
+              }
+              if (mode === 'logistics-sched') {
+                if (r.status === 'Approved') actions += ` <button onclick="openScheduleModal('${r.id}')" class="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold text-[11px]">Schedule & Assign</button>`;
+                if (['Scheduled', 'Dispatched', 'In Transit', 'Arrived', 'Delivered'].includes(r.status)) {
+                  actions += ` <button onclick="openDispatchSlip('${r.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-semibold text-[11px]"><i class="fa-solid fa-print mr-1"></i>Slip</button>`;
+                }
+              }
+              if (mode === 'logistics-returns' && r.status === 'Return Requested') {
+                actions += ` <button onclick="updateStatus('${r.id}','Returned')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px]">Mark Returned</button>`;
+              }
+              return `
+                <tr class="hover:bg-slate-50">
+                  <td class="px-4 py-3 font-mono font-bold text-indigo-600 whitespace-nowrap">${r.id}</td>
+                  <td class="px-4 py-3">
+                    <div class="font-bold text-slate-900">${r.item}</div>
+                    <div class="text-[11px] text-slate-500">${r.quantity} ${r.unit} • ${r.type}</div>
+                  </td>
+                  <td class="px-4 py-3">
+                    <div class="font-medium text-slate-800">${r.department}</div>
+                    <div class="text-[11px] text-slate-500">${r.location}</div>
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap text-slate-600">${r.requiredDate}</td>
+                  <td class="px-4 py-3 whitespace-nowrap">${badge(r.status)}</td>
+                  <td class="px-4 py-3 text-right whitespace-nowrap">${actions}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    // =========================================================================
+    // WORKFLOW MUTATIONS & MODALS
+    // =========================================================================
+    function updateStatus(id, newStatus) {
+      const r = state.requests.find(x => x.id === id);
+      if (!r) return;
+      r.status = newStatus;
+      addNotification(`Status Updated: ${id}`, `${id} is now marked as ${newStatus}.`);
+      logAudit(`Updated ${id} status to "${newStatus}".`);
+      showToast(`${id} updated to ${newStatus}.`);
+      renderMain();
+    }
+
+    function openDetailsModal(id) {
+      const r = state.requests.find(x => x.id === id);
+      openModal(`Request Details — ${r.id}`, `
+        <div class="space-y-4 text-xs">
+          <div class="flex items-center justify-between">
+            ${badge(r.status)}
+            <span class="text-slate-500">Submitted: ${r.submittedAt}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
+            <div><span class="text-slate-400 block">Requester</span><strong>${r.requester}</strong></div>
+            <div><span class="text-slate-400 block">Department</span><strong>${r.department}</strong></div>
+            <div><span class="text-slate-400 block">Item</span><strong>${r.item}</strong></div>
+            <div><span class="text-slate-400 block">Quantity</span><strong>${r.quantity} ${r.unit}</strong></div>
+            <div><span class="text-slate-400 block">Location</span><strong>${r.location}</strong></div>
+            <div><span class="text-slate-400 block">Required Date</span><strong>${r.requiredDate}</strong></div>
+          </div>
+          <div><span class="font-bold text-slate-700">Purpose:</span> <p class="text-slate-600 mt-1">${r.purpose}</p></div>
+          ${r.approverRemarks ? `<div class="p-3 bg-indigo-50 rounded-xl border border-indigo-100"><strong>Approver Remarks:</strong> ${r.approverRemarks}</div>` : ''}
+          ${r.assignedVehicle ? `<div class="p-3 bg-purple-50 rounded-xl border border-purple-100"><strong>Dispatch:</strong> ${r.assignedVehicle} • Driver: ${r.assignedDriver} (${r.scheduleDate})</div>` : ''}
+          ${r.proofNote ? `<div class="p-3 bg-emerald-50 rounded-xl border border-emerald-100"><strong>Proof of Delivery:</strong> ${r.proofNote}</div>` : ''}
+          ${r.incidentNote ? `<div class="p-3 bg-amber-50 rounded-xl border border-amber-100"><strong>Incident Report:</strong> ${r.incidentNote}</div>` : ''}
+        </div>
+      `);
+    }
+
+    function openDecisionModal(id, decision) {
+      openModal(`${decision === 'Approved' ? 'Approve' : 'Reject'} Request ${id}`, `
+        <div class="space-y-3 text-xs">
+          <p class="text-slate-600">Add optional approval/rejection remarks for the Logistics team and Requester.</p>
+          <textarea id="decisionRemarks" rows="3" placeholder="Enter remarks..." class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+        </div>
+      `, `
+        <button onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-200 text-slate-800 text-xs font-semibold">Cancel</button>
+        <button onclick="confirmDecision('${id}','${decision}')" class="px-4 py-2 rounded-lg ${decision === 'Approved' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'} text-white text-xs font-bold">Confirm ${decision}</button>
+      `);
+    }
+
+    function confirmDecision(id, decision) {
+      const r = state.requests.find(x => x.id === id);
+      r.status = decision;
+      r.approverRemarks = document.getElementById('decisionRemarks').value || `${decision} by Approving Officer.`;
+      addNotification(`Request ${decision}`, `${id} has been ${decision.toLowerCase()} by Approving Officer.`);
+      logAudit(`${decision} request ${id}. Remarks: ${r.approverRemarks}`);
+      closeModal();
+      showToast(`${id} ${decision}!`);
+      renderMain();
+    }
+
+    function openScheduleModal(id) {
+      const vehicles = state.resources.filter(r => r.category === 'Vehicle');
+      const drivers = state.resources.filter(r => r.category === 'Driver');
+      openModal(`Schedule & Assign Dispatch — ${id}`, `
+        <div class="space-y-4 text-xs">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Assign Vehicle</label>
+            <select id="schedVehicle" class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+              ${vehicles.map(v => `<option>${v.name}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Assign Driver</label>
+            <select id="schedDriver" class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+              ${drivers.map(d => `<option>${d.name}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Dispatch Schedule Date & Time</label>
+            <input id="schedDate" type="text" value="2026-01-16 08:00 AM" class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+          </div>
+        </div>
+      `, `
+        <button onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-200 text-xs font-semibold">Cancel</button>
+        <button onclick="confirmSchedule('${id}')" class="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold">Confirm Dispatch</button>
+      `);
+    }
+
+    function confirmSchedule(id) {
+      const r = state.requests.find(x => x.id === id);
+      r.assignedVehicle = document.getElementById('schedVehicle').value;
+      r.assignedDriver = document.getElementById('schedDriver').value;
+      r.scheduleDate = document.getElementById('schedDate').value;
+      r.status = 'Scheduled';
+      addNotification(`Dispatch Scheduled: ${id}`, `Assigned to ${r.assignedDriver} (${r.assignedVehicle}).`);
+      logAudit(`Scheduled ${id} with ${r.assignedVehicle} & Driver ${r.assignedDriver}.`);
+      closeModal();
+      showToast(`${id} scheduled for dispatch!`);
+      renderMain();
+    }
+
+    function openDispatchSlip(id) {
+      const r = state.requests.find(x => x.id === id);
+      openModal(`Delivery Receipt / Dispatch Slip — ${r.id}`, `
+        <div class="border border-slate-300 rounded-xl p-5 space-y-4 bg-white text-xs">
+          <div class="flex justify-between items-start border-b border-slate-200 pb-3">
+            <div>
+              <h4 class="text-base font-extrabold text-slate-900">LOGICORE BOLMS</h4>
+              <p class="text-[11px] text-slate-500">Official Internal Delivery Receipt & Dispatch Slip</p>
+            </div>
+            <div class="text-right">
+              <p class="font-mono font-bold text-indigo-700 text-sm">${r.id}</p>
+              <p class="text-[10px] text-slate-500">Date: ${r.scheduleDate || r.requiredDate}</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><span class="text-slate-400">Deliver To:</span><br><strong>${r.location}</strong></div>
+            <div><span class="text-slate-400">Department / Recipient:</span><br><strong>${r.department} — ${r.requester}</strong></div>
+            <div><span class="text-slate-400">Vehicle:</span><br><strong>${r.assignedVehicle || 'TBD'}</strong></div>
+            <div><span class="text-slate-400">Assigned Driver:</span><br><strong>${r.assignedDriver || 'TBD'}</strong></div>
+          </div>
+          <table class="w-full border border-slate-200 mt-2">
+            <thead class="bg-slate-100"><tr><th class="p-2 text-left">Item Description</th><th class="p-2 text-center">Qty</th><th class="p-2 text-center">Unit</th></tr></thead>
+            <tbody><tr><td class="p-2 border-t border-slate-200 font-semibold">${r.item}</td><td class="p-2 border-t border-slate-200 text-center">${r.quantity}</td><td class="p-2 border-t border-slate-200 text-center">${r.unit}</td></tr></tbody>
+          </table>
+          <div class="grid grid-cols-2 gap-6 pt-6 text-center text-[11px] text-slate-500">
+            <div class="border-t border-slate-400 pt-1">Logistics Officer Signature</div>
+            <div class="border-t border-slate-400 pt-1">Received By (Signature Over Printed Name)</div>
+          </div>
+        </div>
+      `, `
+        <button onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-200 text-xs font-semibold">Close</button>
+        <button onclick="window.print()" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold"><i class="fa-solid fa-print mr-1"></i> Print Slip</button>
+      `);
+    }
+
+    function openIncidentModal(id) {
+      openModal(`Report Delay / Incident — ${id}`, `
+        <div class="space-y-3 text-xs">
+          <textarea id="incText" rows="3" placeholder="Describe traffic delay, site gate issue, or item damage..." class="w-full p-3 border border-slate-300 rounded-xl"></textarea>
+        </div>
+      `, `
+        <button onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-200 text-xs font-semibold">Cancel</button>
+        <button onclick="submitIncident('${id}')" class="px-4 py-2 rounded-lg bg-amber-600 text-white text-xs font-bold">Submit Report</button>
+      `);
+    }
+
+    function submitIncident(id) {
+      const r = state.requests.find(x => x.id === id);
+      r.incidentNote = document.getElementById('incText').value || 'Delay reported from field.';
+      addNotification(`Incident Reported: ${id}`, r.incidentNote);
+      logAudit(`Driver reported incident on ${id}: ${r.incidentNote}`);
+      closeModal();
+      showToast('Incident report sent to Logistics.', 'warning');
+      renderMain();
+    }
+
+    function openProofModal(id) {
+      openModal(`Upload Proof of Delivery — ${id}`, `
+        <div class="space-y-3 text-xs">
+          <div class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center bg-slate-50">
+            <i class="fa-solid fa-cloud-arrow-up text-2xl text-indigo-500 mb-1"></i>
+            <p class="font-semibold text-slate-700">Simulate Photo / Signed Receipt Upload</p>
+            <input type="file" class="mt-2 text-[11px] mx-auto block">
+          </div>
+          <input id="proofNoteInput" type="text" placeholder="Recipient name or drop-off note..." class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+        </div>
+      `, `
+        <button onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-200 text-xs font-semibold">Cancel</button>
+        <button onclick="submitProof('${id}')" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">Submit Proof & Complete</button>
+      `);
+    }
+
+    function submitProof(id) {
+      const r = state.requests.find(x => x.id === id);
+      r.proofNote = document.getElementById('proofNoteInput').value || 'Signed receipt uploaded by driver.';
+      r.status = 'Delivered';
+      addNotification(`Proof of Delivery: ${id}`, `Delivery completed. Proof uploaded.`);
+      logAudit(`Driver uploaded proof of delivery for ${id}. Status set to Delivered.`);
+      closeModal();
+      showToast(`${id} marked as Delivered!`);
+      renderMain();
+    }
+
+    function openAddResourceModal() {
+      openModal('Register New Resource', `
+        <div class="space-y-3 text-xs">
+          <input id="newResName" type="text" placeholder="Resource Name (e.g., Forklift 3-Ton)" class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+          <select id="newResCat" class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+            <option>Vehicle</option><option>Equipment</option><option>Driver</option>
+          </select>
+          <input id="newResDetail" type="text" placeholder="Plate #, capacity, or license info" class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+        </div>
+      `, `
+        <button onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-200 text-xs font-semibold">Cancel</button>
+        <button onclick="confirmAddResource()" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold">Save Resource</button>
+      `);
+    }
+
+    function confirmAddResource() {
+      const name = document.getElementById('newResName').value;
+      if (!name) return;
+      state.resources.push({
+        id: `RES-0${state.resources.length + 1}`,
+        name,
+        category: document.getElementById('newResCat').value,
+        detail: document.getElementById('newResDetail').value || 'Standard unit',
+        status: 'Available'
+      });
+      logAudit(`Registered new resource: ${name}.`);
+      closeModal();
+      showToast('Resource added to registry.');
+      renderMain();
+    }
+
+    function cycleResourceStatus(id) {
+      const res = state.resources.find(x => x.id === id);
+      const order = ['Available', 'Allocated', 'In Maintenance'];
+      res.status = order[(order.indexOf(res.status) + 1) % order.length];
+      logAudit(`Updated resource ${res.name} status to ${res.status}.`);
+      renderMain();
+    }
+
+    function toggleUserActive(id) {
+      const u = state.users.find(x => x.id === id);
+      u.active = !u.active;
+      logAudit(`${u.active ? 'Enabled' : 'Disabled'} user account ${u.name}.`);
+      renderMain();
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    document.getElementById('roleSwitcherSelect').addEventListener('change', (e) => switchRole(e.target.value));
+    document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+    document.getElementById('modalOverlay').addEventListener('click', (e) => { if (e.target.id === 'modalOverlay') closeModal(); });
+
+    document.getElementById('notifBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('notifDropdown').classList.toggle('hidden');
+    });
+    document.getElementById('markAllReadBtn').addEventListener('click', () => {
+      state.notifications.forEach(n => n.read = true);
+      renderNotifications();
+    });
+    document.addEventListener('click', () => {
+      document.getElementById('notifDropdown').classList.add('hidden');
+    });
+
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+      document.getElementById('sidebarOverlay').classList.toggle('hidden');
+    });
+    document.getElementById('sidebarOverlay').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebarOverlay').classList.add('hidden');
+    });
+
+    // Boot Application
+    window.onload = function() {
+      renderChrome();
+      renderMain();
+    };
+  </script>
+</body>
+</html>
